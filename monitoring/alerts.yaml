@@ -1,0 +1,25 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: app-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: app.rules
+      rules:
+        - alert: AppDeploymentUnavailable
+          expr: kube_deployment_status_replicas_available{deployment="app", namespace="app"} < 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "App deployment has no available replicas"
+            description: "The app deployment in namespace app has zero available replicas."
+        - alert: AppPodCrashLooping
+          expr: rate(kube_pod_container_status_restarts_total{namespace="app"}[5m]) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "App pod is restarting frequently"
+            description: "A pod in namespace app is crash-looping."
